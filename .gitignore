@@ -1,0 +1,26 @@
+# Переменные окружения и криптографические ключи (НИКОГДА не коммитить!)
+.env
+.env.local
+server/keys/
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.db
+*.sqlite3
+
+# Node / Frontend
+client/node_modules/
+client/dist/
+npm-debug.log*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*.docx

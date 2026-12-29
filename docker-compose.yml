@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: furnicount_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-furnicount_db}
+      POSTGRES_USER: ${DB_USER:-furnicount_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme_strong_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-furnicount_user} -d ${DB_NAME:-furnicount_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/python/Dockerfile
+    container_name: furnicount_backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-furnicount_db}
+      DB_USER: ${DB_USER:-furnicount_user}
+      DB_PASSWORD: ${DB_PASSWORD:-changeme_strong_password}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:-changeme_password_pepper_at_least_32_chars_long}
+      PASSWORD_MIN_LENGTH: ${PASSWORD_MIN_LENGTH:-8}
+      RSA_KEY_PATH: /app/keys/rsa_private.pem
+      RSA_KEY_ID: ${RSA_KEY_ID:-furnicount-rsa-1}
+      JWT_ISSUER: ${JWT_ISSUER:-furnicount-auth}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+    volumes:
+      - jwt_keys:/app/keys
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    container_name: furnicount_frontend
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  jwt_keys:
